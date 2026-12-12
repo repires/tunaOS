@@ -119,10 +119,10 @@ if [ "${PUSH:-0}" = 1 ]; then
 	mkdir -p /etc/containers
 	[ -e /etc/containers/policy.json ] ||
 		echo '{"default":[{"type":"insecureAcceptAnything"}]}' >/etc/containers/policy.json
-	skopeo() { nix run nixpkgs#skopeo -- "$@"; }
+	skopeo() { nix run .#skopeo -- "$@"; }
 	echo "$REGISTRY_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 	skopeo copy --digestfile digest oci:image:latest "docker://${IMAGE}:niri"
 	skopeo copy oci:image:latest "docker://${IMAGE}:niri-$(date -u +%Y%m%d)"
-	echo "$REGISTRY_TOKEN" | nix run nixpkgs#cosign -- login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-	nix run nixpkgs#cosign -- sign --yes "${IMAGE}@$(cat digest)"
+	echo "$REGISTRY_TOKEN" | nix run .#cosign -- login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+	nix run .#cosign -- sign --yes "${IMAGE}@$(cat digest)"
 fi
