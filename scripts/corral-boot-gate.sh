@@ -101,10 +101,15 @@ if [[ -n "${TUNAOS_QCOW2_FILESYSTEM:-}" ]]; then
 	FS="$TUNAOS_QCOW2_FILESYSTEM"
 fi
 
-mkdir -p "$OUT"
 # The VM is kept after a pass so the base contract can still report below;
 # it goes when this script does, whatever the outcome.
-trap '"$CORRAL" delete "$NAME" -f >/dev/null 2>&1 || true' EXIT
+SERIAL="${HOME}/.local/share/corral/vms/${NAME}/serial.log"
+mkdir -p "$OUT"
+cleanup() {
+	[[ -f "$SERIAL" ]] && cp -f "$SERIAL" "${OUT}/serial.log" 2>/dev/null || true
+	"$CORRAL" delete "$NAME" -f >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 
 # Kernel arguments as in just/qcow2-build.just. Corral puts
 # console=ttyS0,115200n8 first; naming ttyS0 again after tty0 keeps it the

@@ -55,18 +55,18 @@ echo "Building kcm_ublue ${KCM_UBLUE_REF} from source..."
 BUILD_DEPS=(
 	git
 	cmake
-	gcc-g++
+	gcc-c++
 	extra-cmake-modules
 	kf6-kcmutils-devel
-	kf6-config-devel
-	kf6-configwidgets-devel
-	kf6-coreaddons-devel
-	kf6-i18n-devel
-	kf6-auth-devel
-	kf6-codecs-devel
-	kf6-colorscheme-devel
-	kf6-service-devel
-	kf6-widgetsaddons-devel
+	kf6-kconfig-devel
+	kf6-kconfigwidgets-devel
+	kf6-kcoreaddons-devel
+	kf6-ki18n-devel
+	kf6-kauth-devel
+	kf6-kcodecs-devel
+	kf6-kcolorscheme-devel
+	kf6-kservice-devel
+	kf6-kwidgetsaddons-devel
 	qt6-qtbase-devel
 	qt6-qtdeclarative-devel
 	qt6-qttools-devel
