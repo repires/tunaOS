@@ -80,13 +80,19 @@ fi
 
 # Enable the same compose repos during our build that the centos-bootc image
 # uses during its build.  This avoids downgrading packages in the image that
-# have strict NVR requirements.
+# have strict NVR requirements.  Upstream cs.repo pins a dated compose
+# (e.g. CentOS-Stream-10-20261113.0) which is purged ~30 days later (404);
+# dnf then silently falls back to the regular repos, whose older packages
+# conflict with newer ones already in the base image (qt6-qtbase 6.10.1 vs
+# installed 6.11.3-2.el10, tunaos#5582).  Rewrite to the latest-CentOS-Stream-N
+# symlink so the compose repos never pin-rot.
 if [[ "$IS_CENTOS" = true ]] && ! [[ "$IS_ALMALINUX" = true ]]; then
 	curl --retry 3 --fail -Lo "/etc/yum.repos.d/compose.repo" "https://gitlab.com/redhat/centos-stream/containers/bootc/-/raw/c${MAJOR_VERSION_NUMBER}s/cs.repo"
 	sed -i \
 		-e "s@- (BaseOS|AppStream)@& - Compose@" \
 		-e "s@\(baseos\|appstream\)@&-compose@" \
 		-e "/^\[.*compose\]/a skip_if_unavailable=True" \
+		-e "s|CentOS-Stream-${MAJOR_VERSION_NUMBER}-[0-9][0-9.]*|latest-CentOS-Stream-${MAJOR_VERSION_NUMBER}|g" \
 		/etc/yum.repos.d/compose.repo
 	cat /etc/yum.repos.d/compose.repo
 fi
