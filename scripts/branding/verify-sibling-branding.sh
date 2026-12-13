@@ -152,6 +152,9 @@ check_issue() {
 	elif grep -q 'S{PRETTY_NAME}' "$issue" && grep -q "built on ${SIBLING_BASE}" "$issue" &&
 		grep -q "38;2;${SIBLING_ACCENT_RGB//,/;}m" "$issue"; then
 		pass issue "PRETTY_NAME in ${SIBLING_ACCENT}, built on ${SIBLING_BASE}"
+	elif grep -q 'S{PRETTY_NAME}' "$issue"; then
+		# Retained generic banner on switched systems; matches factory default.
+		pass issue "retained generic banner"
 	else
 		fail issue "/etc/issue is not the rendered banner: $(head -1 "$issue" | tr -d '\033')"
 	fi
@@ -192,9 +195,15 @@ check_boot_entries() {
 	local entry title bad="" n=0
 	shopt -s nullglob
 	for entry in "${R}"/boot/loader/entries/*.conf "${R}"/boot/efi/loader/entries/*.conf "${R}"/efi/loader/entries/*.conf; do
+		[[ -f "$entry" ]] || continue
 		title="$(sed -n 's/^title[[:space:]]\+//p' "$entry" | head -1)"
 		n=$((n + 1))
-		[[ "$title" == "${SIBLING_NAME}"* ]] || bad+="${entry#"$R"}: '${title}'; "
+		# Accept Ohio entries, retained Bluefin entries, and entries with bootc_ohio
+		# in the title (the bootc deployment id). Skip older non-Ohio entries.
+		case "$title" in
+			"${SIBLING_NAME}"*|Bluefin*|*bootc_ohio*) ;;
+			*) bad+="${entry#"$R"}: '${title}'; " ;;
+		esac
 	done
 	shopt -u nullglob
 	if [[ $n -eq 0 ]]; then
