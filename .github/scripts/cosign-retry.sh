@@ -41,7 +41,7 @@
 # availability failure rather than a real error.
 _cosign_transient() {
 	local out="$1"
-	grep -qEi 'rekor\.sigstore\.dev|fulcio\.sigstore\.dev|tuf-repo-cdn\.sigstore\.dev|timestamp\.sigstore\.dev' "$out" || return 1
+	grep -qEi 'rekor\.sigstore\.dev|fulcio\.sigstore\.dev|tuf-repo-cdn\.sigstore\.dev|timestamp\.sigstore\.dev|provider github-actions' "$out" || return 1
 	grep -qEi 'status (408|425|429|5[0-9][0-9])|Bad Gateway|Service Unavailable|Gateway Time-?out|Internal Server Error|Too Many Requests|context deadline exceeded|connection reset|connection refused|unexpected EOF|i/o timeout|TLS handshake timeout|no such host' "$out"
 }
 
