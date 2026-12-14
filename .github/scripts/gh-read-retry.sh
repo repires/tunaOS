@@ -6,11 +6,14 @@
 # Runs 44621315588 and seven earlier nightly runs exhausted three attempts
 # (5s + 10s) on a jobs endpoint that was answering 502 for ~20s per call, so
 # back off 5/10/20/40s across five attempts before giving up.
+# Run 49212549737 (2026-12-14) exhausted five attempts during sustained GitHub
+# 502 storm lasting ~7 minutes, so budget increased to 10 attempts with 60s cap
+# per https://github.com/tuna-os/tunaos/issues/5756.
 # Buffer each attempt: gh api --paginate may emit earlier pages before failing.
 gh_read_retry() {
 	local output errors rc attempt delay
 	errors=$(mktemp) || return 1
-	for attempt in 1 2 3 4 5; do
+	for attempt in 1 2 3 4 5 6 7 8 9 10; do
 		if output=$(gh "$@" 2>"$errors"); then
 			cat "$errors" >&2
 			rm -f "$errors"
@@ -29,11 +32,12 @@ gh_read_retry() {
 		# diagnostic rather than guessing a delay earlier than GitHub allows.
 		if grep -Eqi 'HTTP 5[0-9][0-9]|connection (reset|refused)|TLS handshake timeout|i/o timeout|unexpected EOF|stream error: stream ID [0-9]+; (CANCEL|INTERNAL_ERROR)|temporary failure in name resolution|network is unreachable|error connecting to api.github.com' "$errors"; then
 			delay=$((5 * 2 ** (attempt - 1)))
+			[[ "$delay" -gt 60 ]] && delay=60
 		else
 			break
 		fi
-		[[ "$attempt" -lt 5 ]] || break
-		echo "::warning::GitHub read failed (attempt ${attempt}/5); retrying in ${delay}s" >&2
+		[[ "$attempt" -lt 10 ]] || break
+		echo "::warning::GitHub read failed (attempt ${attempt}/10); retrying in ${delay}s" >&2
 		sleep "$delay"
 	done
 	rm -f "$errors"
