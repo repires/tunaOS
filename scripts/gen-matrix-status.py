@@ -1852,8 +1852,9 @@ def build_pair(inputs: dict | None = None) -> tuple[str, dict]:
         }
     stage = build_stage_results() if inputs is None else inputs["stage"]
     # The composite reads the build's own Desktop contract verdicts where the
-    # sweeps read an older image; the per-axis sections below still show the
-    # sweeps alone, which is what they describe.
+    # sweeps read an older image; the per-axis sections below tally the
+    # composite cells, because the snapshot validator requires each headline
+    # to agree with the retained (composite) probe cells.
     composite_contract = dict(contract)
     composite_omissions = dict(omissions)
     composite_parity = dict(parity)
@@ -1874,8 +1875,8 @@ def build_pair(inputs: dict | None = None) -> tuple[str, dict]:
     )
     out += composite_lines
 
-    out += omissions_section(desktop_matrix, omissions)
-    out += parity_section(desktop_matrix, parity)
+    out += omissions_section(desktop_matrix, composite_omissions)
+    out += parity_section(desktop_matrix, composite_parity)
     # Scored after the composite, so it cannot move a composite verdict.
     branding_lines, branding = branding_section(provenance, desktop_matrix, stage)
     for cell_key, record in branding.items():
@@ -1957,7 +1958,7 @@ def build_pair(inputs: dict | None = None) -> tuple[str, dict]:
     # it is not subject to the "CI cannot test four of five desktops" gap
     # documented in *Known systemic gaps* below — it is the one axis that
     # gap does not apply to.
-    total, tested, passed = tally(desktop_matrix, contract, contract_key)
+    total, tested, passed = tally(desktop_matrix, composite_contract, contract_key)
     out += [
         "## Desktop Contract Sweep",
         "",
@@ -1974,7 +1975,7 @@ def build_pair(inputs: dict | None = None) -> tuple[str, dict]:
         ),
         "",
     ]
-    out += desktop_table(desktop_matrix, contract, contract_key)
+    out += desktop_table(desktop_matrix, composite_contract, contract_key)
     out += [""]
     if contract_other:
         out += [
