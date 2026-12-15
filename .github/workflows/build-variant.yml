@@ -97,6 +97,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Generate build-config.yml
+        id: generate-config
+        run: |
+          python3 scripts/config.py generate --root . --output .github/build-config.yml
+
       - name: Setup yq
         uses: $/.github/actions/setup-yq
 
