@@ -39,7 +39,11 @@ for persona in "$@"; do
 		grep -rlE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+\$/' .github/workflows .github/actions 2>/dev/null |
 			xargs -r sed -i -E 's#^([[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+)\$/#\1./#'
 		# Touch a path selected by each workflow's pull_request filter.
-		printf '\n' >>".github/workflows/${workflow}"
+		# Skip just-fix.yml: just fix does not format YAML, so artificial
+		# trailing newline would cause format-pr to fail unnecessarily.
+		if [[ "$workflow" != "just-fix.yml" ]]; then
+			printf '\n' >>".github/workflows/${workflow}"
+		fi
 		# Force just-fix to produce formatter output, so the read-only report
 		# path (diff in the job summary, failing check) is exercised. Other
 		# personas need no artificial formatter output.

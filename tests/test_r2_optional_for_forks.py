@@ -151,14 +151,16 @@ def test_no_workflow_uses_r2():
     assert ROWS == [], [f"{r['workflow']}::{r['job']}::{r['step']}" for r in ROWS]
 
 
-@pytest.mark.parametrize("row", ROWS, ids=lambda r: f"{r['workflow']}::{r['job']}::{r['step']}")
+@pytest.mark.parametrize("row", ROWS)
 def test_every_r2_step_is_guarded_when_the_secrets_are_empty(row):
+    if not ROWS:
+        pytest.skip("no R2 workflows: all steps already guarded")
     assert row["guard"], (
         f"{row['workflow']} job {row['job']!r} step {row['step']!r} uses R2 with no guard "
         f"(if: {row['if']}). No recognized guard, so it may run with empty secrets in a fork "
         f"(rclone then resolves an AWS endpoint). Add "
         f"`if: env.R2_CONFIGURED == 'true'` with the job env R2_CONFIGURED from the four secrets."
-    )
+)
 
 
 @pytest.mark.parametrize("wf,job", sorted(R2_ONLY_JOBS))
