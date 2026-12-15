@@ -694,13 +694,39 @@ jobs:
       - name: Setup Syft
         if: inputs.sbom && github.event_name != 'pull_request'
         id: setup-syft
+        # The installer resolves the syft release off github.com at step time,
+        # so whether this step runs is GitHub's decision, not ours. Measured
+        # in Build Bonito-rawhide 49493172186 (job 152377334243):
+        #   [error] received HTTP status=403 for url='https://github.com/anchore/syft/releases/v1.39.0'
+        #   [error] unable to find tag=''
+        #   ##[error]The Syft installer failed to install v1.39.0
+        # The image was built and pushed by then, and a failed scan cannot
+        # un-publish it -- but the step was fatal, so `Generate SBOM`,
+        # `Synthesize SBOM from the package manifest` and every step after
+        # them were skipped: Create Job Outputs, Record Attestation Target,
+        # Upload Output Artifacts, and behind Manifest the whole cell --
+        # gnome/linux-amd64 failed while gnome/linux-arm64 promoted, with
+        # Sign, Desktop contract, Gate and Promote skipped.
+        # syft is advisory by the same line #1766 drew for attestation:
+        # attest-sbom.yml reports a missing SBOM as its own workflow_run, and
+        # the package-manifest path below is the designed answer to a scan
+        # that did not happen. Installing a tool must not cost a promotion.
+        continue-on-error: true
         uses: anchore/sbom-action/download-syft@v0.24.4
         with:
           syft-version: v1.39.0
 
       - name: Generate SBOM
         id: sbom
-        if: inputs.sbom && github.event_name != 'pull_request'
+        # `steps.setup-syft.outcome == 'success'`: the installer above is
+        # continue-on-error, so a failed download leaves SYFT_CMD empty and
+        # generate-sbom.sh would exit on the unset variable under `set -u`.
+        # Skipping here lands the step in `Synthesize SBOM from the package
+        # manifest`, whose condition is `steps.sbom.outcome != 'success'` and
+        # therefore holds for a skipped step (tunaOS#5779).
+        if: >-
+          inputs.sbom && github.event_name != 'pull_request'
+          && steps.setup-syft.outcome == 'success'
         # Scan the final filesystem view rather than every historical layer:
         # the latter made the Gentoo base job spend its remaining runner time
         # in Syft after the image had already built and pushed (tunaOS#956).
